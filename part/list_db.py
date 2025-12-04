@@ -169,6 +169,23 @@ add_parser.add_argument(
     "quantity", type=int, required=False, help="The item details"
 )
 
+patch_parser = name_space1.parser()
+
+patch_parser.add_argument(
+    "desc", type=str, required=False , help="The item details"
+)
+patch_parser.add_argument(
+    "vendor", type=str, required=False, help="The item details"
+)
+
+patch_parser.add_argument(
+    "price", type=float, required=False, help="The item details"
+)
+
+patch_parser.add_argument(
+    "quantity", type=int, required=False, help="The item details"
+)
+
 def get_next_id():
     if not ITEMS:
         return "id00000001"
@@ -230,6 +247,36 @@ class MakeUp(Resource):
         item = {"desc": new_desc, "vendor" : new_vendor, "price" : new_price, "quantity" : new_quantity}
         logger.info(f"put {add_id} {item}")
         ITEMS[add_id] = item
+        save_items()
+        return item
+
+    @name_space1.doc('patch_item')
+    @name_space1.expect(patch_parser)
+    @name_space1.marshal_with(item)
+    def patch(self, id):
+        if id not in ITEMS:
+            name_space1.abort(404, message='Item not found')
+        args = patch_parser.parse_args()
+        update_data = {k: v for k, v in args.items() if v is not None}
+
+        if not update_data:
+            name_space1.abort(400, message='No update data provided')
+
+        item = ITEMS[id]
+        # Handle nested updates for contact_info
+        if 'desc' in update_data:
+            item['desc'] = update_data.pop('desc')
+
+        if 'vendor' in update_data:
+            item['vendor'] = update_data.pop('vendor')
+
+        if 'price' in update_data:
+            item['price'] = update_data.pop('price')
+
+        if 'quantity' in update_data:
+            item['quantity'] = update_data.pop('quantity')
+
+        logger.info(f"patched {id} {item}")
         save_items()
         return item
 
